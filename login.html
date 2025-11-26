@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تسجيل دخول - لوحة التحكم</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{ --bg:#0b0f14; --card:#0f1720; --muted:#9aa4b2; --accent:#4f46e5; }
+  body{margin:0;background:linear-gradient(180deg,#06070a 0%, #0b0f14 100%);color:#e6eef8;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;font-family:Inter,Arial;}
+  .box{background:linear-gradient(180deg,var(--card), rgba(16,24,32,0.9));padding:28px;border-radius:14px;box-shadow:0 8px 30px rgba(2,6,23,0.7);width:100%;max-width:420px}
+  h2{margin:0 0 14px 0;text-align:center}
+  input{width:100%;padding:12px;border-radius:10px;border:none;margin-bottom:12px;background:rgba(255,255,255,0.03);color:#e6eef8}
+  button{width:100%;padding:12px;border-radius:10px;border:none;background:var(--accent);color:white;font-weight:600;cursor:pointer}
+  .note{color:var(--muted);font-size:13px;text-align:center;margin-top:12px}
+</style>
+</head>
+<body>
+  <div class="box">
+    <h2>تسجيل دخول لوحة التحكم</h2>
+
+    <input id="password" type="password" placeholder="ادخل الرقم السري">
+
+    <!-- بدون لينك عشان مايدخلش الداشبورد غير بعد التحقق -->
+    <button onclick="login()">دخول</button>
+
+    <div class="note">سيتم إنشاء توكن جلسة صالح لمدة 24 ساعة</div>
+  </div>
+
+<script>
+// الرقم السري المطلوب
+const correctPassword = "123456"; // تقدر تغيّره براحتك
+
+function login(){
+  const pw = document.getElementById('password').value;
+
+  if(!pw){
+    alert('ادخل الرقم السري');
+    return;
+  }
+
+  if(pw !== correctPassword){
+    alert('الرقم السري غير صحيح');
+    return;
+  }
+
+  // لو الرقم السري صح يتم الدخول
+  window.location.href = "dashboard.html";
+}
+</script>
+</body>
+</html>

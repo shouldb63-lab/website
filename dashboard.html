@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>لوحة التحكم</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{ --bg:#0b0f14; --card:#0f1720; --muted:#9aa4b2; --accent:#4f46e5; --danger:#ef4444; }
+  body{margin:0;background:var(--bg);color:#e6eef8;font-family:Inter,Arial;direction:rtl}
+  .layout{display:flex;min-height:100vh}
+  .sidebar{width:240px;background:linear-gradient(180deg,#071021,#0b1320);padding:20px;border-right:1px solid rgba(255,255,255,0.03)}
+  .content{flex:1;padding:22px}
+  .logo{font-weight:700;margin-bottom:18px;color:#fff}
+  .btn{background:var(--accent);border:none;padding:8px 12px;border-radius:8px;color:white;cursor:pointer}
+  .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));padding:14px;border-radius:10px;margin-bottom:12px;border:1px solid rgba(255,255,255,0.03)}
+  input, select{width:100%;padding:10px;border-radius:8px;border:none;background:rgba(255,255,255,0.03);color:#e6eef8;margin-bottom:8px}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:12px}
+  .table{width:100%;border-collapse:collapse}
+  table th, table td{padding:8px;text-align:right;border-bottom:1px solid rgba(255,255,255,0.03)}
+  .topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+  @media (max-width:900px){ .grid{grid-template-columns:1fr} .sidebar{display:none} }
+</style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="logo">لوحة التحكم</div>
+      <div class="meta">تحكم بالمنتجات والاحصائيات</div>
+      <hr style="margin:12px 0;border:none;border-top:1px solid rgba(255,255,255,0.03)">
+      <a href="index.html"><button class="btn" onclick="logout()">تسجيل خروج</button></a>
+    </aside>
+    <main class="content">
+      <div class="topbar">
+        <h2>اللوحة الرئيسية</h2>
+        <div id="stats"></div>
+      </div>
+
+      <div class="grid">
+        <div class="card" id="card-counts"><strong>المنتجات</strong><div id="prodCount">...</div></div>
+        <div class="card" id="card-views"><strong>إجمالي المشاهدات</strong><div id="viewCount">...</div></div>
+        <div class="card" id="card-top"><strong>أعلى روابط</strong><div id="topList">...</div></div>
+      </div>
+
+      <div class="card">
+        <h3>إضافة منتج</h3>
+        <input id="code" placeholder="رقم المنتج">
+        <input id="title" placeholder="عنوان/وصف">
+        <input id="url" placeholder="الرابط">
+        <input id="icon" type="file">
+        <button class="btn" onclick="addProduct()">أضف</button>
+      </div>
+
+      <div class="card">
+        <h3>قائمة المنتجات</h3>
+        <div id="productsTable"></div>
+      </div>
+    </main>
+  </div>
+
+<script>
+const API = '';
+
+function getToken(){
+  return localStorage.getItem('admin_token');
+}
+
+function authHeaders(){
+  const t = getToken();
+  return t ? { 'Authorization': 'Bearer ' + t } : {};
+}
+
+async function ensureAuth(){
+  const t = getToken();
+  if(!t){ location.href = '/admin/login.html'; return false; }
+  return true;
+}
+
+async function logout(){ localStorage.removeItem('admin_token'); location.href = '/admin/login.html'; }
+
+async function fetchProducts(){
+  const res = await fetch(API + '/api/products');
+  return res.json();
+}
+
+async function loadDashboard(){
+  if(!await ensureAuth()) return;
+  const [prodsRes, topRes] = await Promise.all([fetch(API + '/api/products'), fetch(API + '/api/admin/stats/top', { headers: authHeaders() })]);
+  const prods = await prodsRes.json();
+  const top = topRes.ok ? await topRes.json() : [];
+  document.getElementById('prodCount').innerText = prods.length;
+  const viewSum = prods.reduce((s, p)=>s + (p.views||0), 0);
+  document.getElementById('viewCount').innerText = viewSum;
+  document.getElementById('topList').innerHTML = (top.slice(0,5).map(t=>'<div>'+t.code+' — '+t.title+' ('+t.views+')</div>').join(''));
+
+  renderProductsTable(prods);
+}
+
+function renderProductsTable(items){
+  const el = document.getElementById('productsTable');
+  if(!items || items.length===0){ el.innerHTML = '<div>لا منتجات</div>'; return; }
+  let html = '<table class="table"><thead><tr><th>رمز</th><th>العنوان</th><th>الرابط</th><th>المشاهدات</th><th>إجراءات</th></tr></thead><tbody>';
+  items.forEach(it=>{
+    html += `<tr><td>${it.code||''}</td><td>${it.title||''}</td><td><a href="${it.url}" target="_blank">فتح</a></td><td>${it.views||0}</td>
+      <td><button onclick="deleteProduct(${it.id})" style="background:var(--danger);color:white;padding:6px;border-radius:6px;border:none;cursor:pointer">حذف</button></td></tr>`;
+  });
+  html += '</tbody></table>';
+  el.innerHTML = html;
+}
+
+async function addProduct(){
+  if(!await ensureAuth()) return;
+  const code = document.getElementById('code').value;
+  const title = document.getElementById('title').value;
+  const url = document.getElementById('url').value;
+  const file = document.getElementById('icon').files[0];
+  const fd = new FormData();
+  fd.append('code', code); fd.append('title', title); fd.append('url', url);
+  if(file) fd.append('icon', file);
+  const res = await fetch(API + '/api/admin/product', { method:'POST', headers: authHeaders(), body: fd });
+  const data = await res.json();
+  if(res.ok){ alert('تم الإضافة'); loadDashboard(); } else { alert(data.error || 'فشل'); }
+}
+
+async function deleteProduct(id){
+  if(!await ensureAuth()) return;
+  if(!confirm('هل تريد حذف المنتج؟')) return;
+  const res = await fetch(API + '/api/admin/product/' + id, { method:'DELETE', headers: authHeaders() });
+  const data = await res.json();
+  if(res.ok) loadDashboard(); else alert(data.error || 'فشل');
+}
+
+window.addEventListener('load', ()=>{ loadDashboard(); });
+</script>
+</body>
+</html>
